@@ -128,6 +128,29 @@ jQuery(document).ready(function ($) {
 	toggleSpecificPages();
 
 	/* ---------------------------------------------------------------
+	 * Collapsible settings cards
+	 * ------------------------------------------------------------- */
+
+	function toggleCard($header) {
+		var $card = $header.closest('.fpt-card');
+		var isCollapsed = $card.hasClass('is-collapsed');
+
+		$card.toggleClass('is-collapsed', !isCollapsed);
+		$header.attr('aria-expanded', isCollapsed ? 'true' : 'false');
+	}
+
+	$(document).on('click', '.fpt-card-header', function () {
+		toggleCard($(this));
+	});
+
+	$(document).on('keydown', '.fpt-card-header', function (event) {
+		if (event.key === 'Enter' || event.key === ' ') {
+			event.preventDefault();
+			toggleCard($(this));
+		}
+	});
+
+	/* ---------------------------------------------------------------
 	 * Items repeater
 	 * ------------------------------------------------------------- */
 
@@ -152,6 +175,46 @@ jQuery(document).ready(function ($) {
 	$(document).on('click', '.fpt-remove-row', function () {
 		$(this).closest('.fpt-item-row').remove();
 		updateItemCount();
+	});
+
+	/* ---------------------------------------------------------------
+	 * Custom font uploader
+	 * ------------------------------------------------------------- */
+
+	var fontFrame;
+
+	$('#fpt-upload-font').on('click', function (e) {
+		e.preventDefault();
+
+		if (fontFrame) {
+			fontFrame.open();
+			return;
+		}
+
+		fontFrame = wp.media({
+			title: 'Select Font File',
+			button: { text: 'Use this font' },
+			multiple: false
+		});
+
+		fontFrame.on('select', function () {
+			var attachment = fontFrame.state().get('selection').first().toJSON();
+			var filename = attachment.filename || attachment.url.split('/').pop();
+
+			$('#fpt-custom-font-url').val(attachment.url);
+			$('#fpt-font-filename').text(filename);
+			$('#fpt-remove-font').show();
+			$('#fpt-upload-font').html('<span class="dashicons dashicons-upload"></span> Change Font');
+		});
+
+		fontFrame.open();
+	});
+
+	$('#fpt-remove-font').on('click', function () {
+		$('#fpt-custom-font-url').val('');
+		$('#fpt-font-filename').text('No font selected');
+		$(this).hide();
+		$('#fpt-upload-font').html('<span class="dashicons dashicons-upload"></span> Upload Font');
 	});
 
 });

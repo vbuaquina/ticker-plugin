@@ -2,7 +2,7 @@
 /**
  * Plugin Name: 5Pints Ticker
  * Description: Announcement / Maintenance ticker. Self-contained settings UI — no ACF/SCF required.
- * Version: 4.0.6
+ * Version: 4.0.7
  * Author: 5pints
  * Author URI: https://fivepints.com
  */
@@ -22,9 +22,24 @@ class FivePints_Ticker {
         add_action('admin_menu', [$this, 'admin_menu']);
         add_action('admin_init', [$this, 'register_settings']);
         add_action('admin_enqueue_scripts', [$this, 'enqueue_admin']);
+        add_filter('upload_mimes', [$this, 'allow_font_mimes']);
 
         add_action('wp_enqueue_scripts', [$this, 'enqueue_frontend']);
         add_action('wp_footer', [$this, 'render_ticker']);
+    }
+
+    /**
+     * Font files (woff/woff2/ttf/otf) aren't in WordPress's default allowed
+     * upload list on every install, so the Custom Font uploader needs this.
+     */
+    public function allow_font_mimes($mimes)
+    {
+        $mimes['woff']  = 'font/woff';
+        $mimes['woff2'] = 'font/woff2';
+        $mimes['ttf']   = 'font/ttf';
+        $mimes['otf']   = 'font/otf';
+
+        return $mimes;
     }
 
     /**
@@ -46,6 +61,9 @@ class FivePints_Ticker {
             'marquee_link_hover_color' => '',
             'show_ticker_toggle'       => 'On',
             'ticker_toggle_icon_color' => '',
+            'ticker_height'            => 36,
+            'ticker_font_size'         => 14,
+            'custom_font_url'          => '',
             'items'                    => [],
         ];
     }
@@ -174,6 +192,14 @@ class FivePints_Ticker {
             ? 'Off'
             : 'On';
 
+        $output['ticker_height'] = min(150, max(20, intval($input['ticker_height'] ?? 36)));
+
+        $output['ticker_font_size'] = min(60, max(8, intval($input['ticker_font_size'] ?? 14)));
+
+        $output['custom_font_url'] = !empty($input['custom_font_url'])
+            ? esc_url_raw(trim($input['custom_font_url']))
+            : '';
+
         $items = [];
 
         if (!empty($input['items']) && is_array($input['items'])) {
@@ -291,6 +317,8 @@ class FivePints_Ticker {
         wp_localize_script('5pints-ticker-admin', 'FivePintsTickerAdmin', [
             'nextIndex' => count($this->get_settings()['items']),
         ]);
+
+        wp_enqueue_media();
     }
 
     /**
@@ -376,6 +404,7 @@ class FivePints_Ticker {
                     <div class="fpt-card-header">
                         <span class="dashicons dashicons-visibility"></span>
                         <h2>Display</h2>
+                        <span class="fpt-card-chevron dashicons dashicons-arrow-down" aria-hidden="true"></span>
                     </div>
                     <div class="fpt-card-body">
 
@@ -422,6 +451,7 @@ class FivePints_Ticker {
                         <span class="dashicons dashicons-list-view"></span>
                         <h2>Items</h2>
                         <span class="fpt-card-header-count" id="fpt-items-count"><?php echo count($settings['items']); ?></span>
+                        <span class="fpt-card-chevron dashicons dashicons-arrow-down" aria-hidden="true"></span>
                     </div>
                     <div class="fpt-card-body">
 
@@ -445,6 +475,7 @@ class FivePints_Ticker {
                     <div class="fpt-card-header">
                         <span class="dashicons dashicons-leftright"></span>
                         <h2>Marquee</h2>
+                        <span class="fpt-card-chevron dashicons dashicons-arrow-down" aria-hidden="true"></span>
                     </div>
                     <div class="fpt-card-body">
 
@@ -453,6 +484,47 @@ class FivePints_Ticker {
                             <div class="fpt-field-control">
                                 <input type="number" min="1" max="3" name="<?php echo esc_attr($option); ?>[marquee_speed]" value="<?php echo esc_attr($settings['marquee_speed']); ?>" class="fpt-number-input">
                                 <p class="fpt-description">1 – Slow. 2 – Moderate. 3 – Fast</p>
+                            </div>
+                        </div>
+
+                        <div class="fpt-field">
+                            <label class="fpt-field-label">Height</label>
+                            <div class="fpt-field-control">
+                                <input type="number" min="20" max="150" name="<?php echo esc_attr($option); ?>[ticker_height]" value="<?php echo esc_attr($settings['ticker_height']); ?>" class="fpt-number-input">
+                                <p class="fpt-description">Height of the ticker bar, in pixels.</p>
+                            </div>
+                        </div>
+
+                        <div class="fpt-field">
+                            <label class="fpt-field-label">Font Size</label>
+                            <div class="fpt-field-control">
+                                <input type="number" min="8" max="60" name="<?php echo esc_attr($option); ?>[ticker_font_size]" value="<?php echo esc_attr($settings['ticker_font_size']); ?>" class="fpt-number-input">
+                                <p class="fpt-description">Size of the ticker text, in pixels.</p>
+                            </div>
+                        </div>
+
+                        <div class="fpt-field">
+                            <label class="fpt-field-label">Custom Font</label>
+                            <div class="fpt-field-control">
+                                <div class="fpt-font-upload">
+                                    <input
+                                        type="hidden"
+                                        id="fpt-custom-font-url"
+                                        name="<?php echo esc_attr($option); ?>[custom_font_url]"
+                                        value="<?php echo esc_attr($settings['custom_font_url']); ?>"
+                                    >
+                                    <button type="button" class="fpt-upload-font-button" id="fpt-upload-font">
+                                        <span class="dashicons dashicons-upload"></span>
+                                        <?php echo $settings['custom_font_url'] ? 'Change Font' : 'Upload Font'; ?>
+                                    </button>
+                                    <span class="fpt-font-filename" id="fpt-font-filename">
+                                        <?php echo $settings['custom_font_url'] ? esc_html(basename(wp_parse_url($settings['custom_font_url'], PHP_URL_PATH))) : 'No font selected'; ?>
+                                    </span>
+                                    <button type="button" class="fpt-remove-font-button" id="fpt-remove-font" <?php echo $settings['custom_font_url'] ? '' : 'style="display:none;"'; ?>>
+                                        <span class="dashicons dashicons-no-alt"></span>
+                                    </button>
+                                </div>
+                                <p class="fpt-description">Upload a .woff2, .woff, .ttf, or .otf file. Leave empty to use the theme's default font.</p>
                             </div>
                         </div>
 
@@ -495,6 +567,7 @@ class FivePints_Ticker {
                     <div class="fpt-card-header">
                         <span class="dashicons dashicons-hidden"></span>
                         <h2>Toggle Button</h2>
+                        <span class="fpt-card-chevron dashicons dashicons-arrow-down" aria-hidden="true"></span>
                     </div>
                     <div class="fpt-card-body">
 
@@ -539,7 +612,7 @@ class FivePints_Ticker {
         ?>
         <div class="fpt-item-row" data-index="<?php echo esc_attr($index); ?>" id="<?php echo esc_attr($row_id); ?>">
             <div class="fpt-item-row-header">
-                <span class="fpt-item-badge">Item</span>
+                <span class="fpt-item-badge"><!--Item--></span>
                 <button type="button" class="fpt-remove-row" aria-label="Remove item">
                     <span class="dashicons dashicons-trash"></span>
                 </button>
@@ -611,6 +684,44 @@ class FivePints_Ticker {
             [],
             '7.0.1'
         );
+
+        wp_add_inline_style('5pints-ticker', $this->get_dynamic_css($this->get_settings()));
+    }
+
+    /**
+     * Builds the CSS that can't live in the static stylesheet because it
+     * depends on saved settings: bar height, font size, and an optional
+     * @font-face for the uploaded custom font. The static stylesheet reads
+     * these through CSS custom properties (with the original hardcoded
+     * values as fallbacks), so nothing breaks if this is ever empty.
+     */
+    private function get_dynamic_css($settings)
+    {
+        $height    = intval($settings['ticker_height']);
+        $font_size = intval($settings['ticker_font_size']);
+        $font_var  = 'inherit';
+        $css       = '';
+
+        if (!empty($settings['custom_font_url'])) {
+            $font_url = esc_url_raw($settings['custom_font_url']);
+            $path     = wp_parse_url($font_url, PHP_URL_PATH);
+            $ext      = strtolower(pathinfo((string) $path, PATHINFO_EXTENSION));
+
+            $format_map = [
+                'woff2' => 'woff2',
+                'woff'  => 'woff',
+                'ttf'   => 'truetype',
+                'otf'   => 'opentype',
+            ];
+            $format = $format_map[$ext] ?? 'woff2';
+
+            $css .= "@font-face{font-family:'FPTCustomFont';src:url('" . esc_url($font_url) . "') format('" . $format . "');font-weight:normal;font-style:normal;font-display:swap;}";
+            $font_var = "'FPTCustomFont', sans-serif";
+        }
+
+        $css .= ":root{--fpt-ticker-height:{$height}px;--fpt-font-size:{$font_size}px;--fpt-font-family:{$font_var};}";
+
+        return $css;
     }
 
     /**

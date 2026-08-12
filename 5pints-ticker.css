@@ -1,5 +1,5 @@
 body.ticker-top {
-    padding-top: 40px;
+    padding-top: var(--fpt-ticker-height, 40px);
     transition: all .3s;
 }
 body.ticker-top .announcement-ticker {
@@ -12,7 +12,7 @@ body.ticker-top #ticker-toggle {
 	position: absolute;
 }
 body.ticker-bottom {
-	padding-bottom: 40px;
+	padding-bottom: var(--fpt-ticker-height, 40px);
 }
 body.ticker-bottom.ticker-toggled {
 	padding-bottom: 0;
@@ -24,7 +24,7 @@ body.ticker-bottom .announcement-ticker {
     right: 0;
 }
 body.ticker-top.ticker-toggled .announcement-ticker {
-    top: -40px;
+    top: calc(var(--fpt-ticker-height, 40px) * -1);
 }
 body.ticker-top.ticker-toggled #ticker-toggle {
     top: 0;
@@ -33,7 +33,7 @@ body.ticker-top.ticker-toggled #ticker-toggle i:before {
 	content: '\f078';
 }
 body.ticker-bottom.ticker-toggled .announcement-ticker {
-    bottom: -40px;
+    bottom: calc(var(--fpt-ticker-height, 40px) * -1);
 }
 body.ticker-bottom.ticker-toggled #ticker-toggle {
     bottom: 0;
@@ -52,11 +52,11 @@ body.ticker-bottom.ticker-toggled #ticker-toggle i:before {
 	z-index: 9;
 }
 body.ticker-top #ticker-toggle {
-    top: 32px;
+    top: var(--fpt-ticker-height, 32px);
     border-radius: 0 0 5px 5px;
 }
 body.ticker-bottom #ticker-toggle {
-    bottom: 32px;
+    bottom: var(--fpt-ticker-height, 32px);
     border-radius: 5px 5px 0 0;
 }
 body.ticker-top #ticker-toggle i:before {
@@ -77,7 +77,7 @@ body.ticker-top #ticker-toggle i:before {
     top: 0;
     left: 0;
     width: 100%;
-    height: 36px;
+    height: var(--fpt-ticker-height, 36px);
     display: block;
     transform-origin: 50% 100%;
     transition: transform 0.25s;
@@ -88,11 +88,12 @@ body.ticker-top #ticker-toggle i:before {
     left: 0;
     display: flex;
     align-items: center;
-    font-size: 14px;
+    font-size: var(--fpt-font-size, 14px);
+	font-family: var(--fpt-font-family, inherit);
 	line-height: 1;
     white-space: nowrap;
 	
-    height: 36px;
+    height: var(--fpt-ticker-height, 36px);
 }
 .announcement-marquee-inner > div {
     padding: 0 80px;
@@ -105,9 +106,12 @@ body.ticker-top #ticker-toggle i:before {
 }
 .announcement-marquee-inner a {
 	color: var(--link-color, white);
+	font-family: var(--fpt-font-family, inherit) !important;
+	font-size: var(--fpt-font-size, 14px);
 }
 .announcement-marquee-inner a:hover {
 	color: var(--link-hover-color, white);
+	font-family: var(--fpt-font-family, inherit) !important;
 }
 .fpt-item-text {
 	display: flex;

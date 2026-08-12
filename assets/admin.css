@@ -95,6 +95,35 @@
 	gap: 10px;
 	padding: 16px 24px;
 	border-bottom: 1px solid var(--fpt-border-light);
+	cursor: pointer;
+	user-select: none;
+	transition: background 0.15s ease;
+}
+
+.fpt-card-header:hover {
+	background: var(--fpt-bg);
+}
+
+.fpt-card-header:focus {
+	outline: 2px solid var(--fpt-accent);
+	outline-offset: -2px;
+}
+
+.fpt-card-header .fpt-card-chevron {
+	margin-left: auto;
+	color: var(--fpt-text-muted);
+	font-size: 18px;
+	width: 18px;
+	height: 18px;
+	transition: transform 0.2s ease;
+}
+
+.fpt-card.is-collapsed .fpt-card-chevron {
+	transform: rotate(-90deg);
+}
+
+.fpt-card.is-collapsed > .fpt-card-body {
+	display: none;
 }
 
 .fpt-card-header .dashicons {
@@ -114,7 +143,6 @@
 }
 
 .fpt-card-header-count {
-	margin-left: auto;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -459,4 +487,73 @@
 .fpt-submit-bar .button.button-primary:focus {
 	background: #372ea8;
 	border-color: #372ea8;
+}
+
+/* ---------------------------------------------------------------
+ * Custom font uploader
+ * ------------------------------------------------------------- */
+
+.fpt-font-upload {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex-wrap: wrap;
+}
+
+.fpt-upload-font-button {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 7px 14px;
+	border: 1px solid var(--fpt-border);
+	border-radius: var(--fpt-radius-sm);
+	background: #fff;
+	color: var(--fpt-text);
+	font-size: 13px;
+	font-weight: 500;
+	cursor: pointer;
+	transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.fpt-upload-font-button .dashicons {
+	font-size: 15px;
+	width: 15px;
+	height: 15px;
+}
+
+.fpt-upload-font-button:hover {
+	border-color: var(--fpt-accent);
+	color: var(--fpt-accent);
+	background: var(--fpt-accent-tint);
+}
+
+.fpt-font-filename {
+	font-size: 13px;
+	color: var(--fpt-text-secondary);
+}
+
+.fpt-remove-font-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 26px;
+	height: 26px;
+	padding: 0;
+	border: none;
+	border-radius: var(--fpt-radius-sm);
+	background: transparent;
+	color: var(--fpt-text-muted);
+	cursor: pointer;
+	transition: background 0.15s ease, color 0.15s ease;
+}
+
+.fpt-remove-font-button .dashicons {
+	font-size: 15px;
+	width: 15px;
+	height: 15px;
+}
+
+.fpt-remove-font-button:hover {
+	background: var(--fpt-danger-tint);
+	color: var(--fpt-danger);
 }

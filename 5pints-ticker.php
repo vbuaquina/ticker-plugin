@@ -2,7 +2,7 @@
 /**
  * Plugin Name: 5Pints Ticker
  * Description: Announcement / Maintenance ticker.
- * Version: 4.1.8
+ * Version: 4.1.10
  * Author: 5pints
  * Author URI: https://fivepints.com
  */
@@ -202,7 +202,7 @@ class FivePints_Ticker {
             : 'top';
 
         $speed = isset($input['marquee_speed']) ? intval($input['marquee_speed']) : 1;
-        $output['marquee_speed'] = min(3, max(1, $speed));
+        $output['marquee_speed'] = min(4, max(1, $speed));
 
         $output['ticker_direction'] = (isset($input['ticker_direction']) && $input['ticker_direction'] === 'right')
             ? 'right'
@@ -533,8 +533,8 @@ class FivePints_Ticker {
                         <div class="fpt-field">
                             <label class="fpt-field-label">Speed</label>
                             <div class="fpt-field-control">
-                                <input type="number" min="1" max="3" name="<?php echo esc_attr($option); ?>[marquee_speed]" value="<?php echo esc_attr($settings['marquee_speed']); ?>" class="fpt-number-input">
-                                <p class="fpt-description">1 – Slow. 2 – Moderate. 3 – Fast</p>
+                                <input type="number" min="1" max="4" name="<?php echo esc_attr($option); ?>[marquee_speed]" value="<?php echo esc_attr($settings['marquee_speed']); ?>" class="fpt-number-input">
+                                <p class="fpt-description">1 – Slow. 2 – Moderate. 3 – Fast. 4 – Fastest</p>
                             </div>
                         </div>
 
@@ -735,6 +735,7 @@ class FivePints_Ticker {
                                 <span class="dashicons dashicons-no-alt"></span>
                             </button>
                         </div>
+                        <p class="fpt-description">For best results, use a transparent PNG or SVG around 300×120px (a 2.5:1 ratio). It will automatically scale to fit the ticker bar, so exact pixel size isn't critical — just avoid very small or heavily-cropped images, which can look blurry once scaled up.</p>
                     </div>
                 </div>
 
@@ -841,6 +842,16 @@ class FivePints_Ticker {
         $toggle_icon_color 	= $settings['ticker_toggle_icon_color'] ?: $icon_color;
         $slide_type        	= $settings['slide_type'] === 'image' ? 'image' : 'text';
         $image_grayscale   	= $settings['image_grayscale_hover'] === 'On';
+
+        // Duration (seconds) for one full loop of the CSS animation —
+        // smaller duration = faster scroll. "right" (Right to Left) plays
+        // the keyframe forward; "left" (Left to Right) plays it reversed.
+        $duration_map = [1 => 130, 2 => 110, 3 => 80, 4 => 40];
+        $duration     = $duration_map[$marquee_speed] ?? 110;
+        $track_style  = '--fpt-scroll-duration:' . $duration . 's;';
+        if ($direction === 'left') {
+            $track_style .= 'animation-direction: reverse;';
+        }
         ?>
 
         <?php if ($show_toggle) : ?>
@@ -849,50 +860,17 @@ class FivePints_Ticker {
             </div>
         <?php endif; ?>
         <div class="announcement-ticker" style="background-color: <?php echo esc_attr($bg_color); ?>;" data-ticker-position="<?php echo esc_attr($ticker_position); ?>">
-            <div class="announcement-marquee" data-speed="<?php echo esc_attr($marquee_speed); ?>" data-direction="<?php echo esc_attr($direction); ?>">
+            <div class="announcement-marquee">
+                <div class="announcement-marquee-track" style="<?php echo esc_attr($track_style); ?>">
 
-                <div class="announcement-marquee-inner">
-                    <?php foreach ($messages as $msg) : ?>
-                        <?php if ($slide_type === 'image') : ?>
-                            <?php if (empty($msg['image_url'])) : ?>
-                                <?php continue; ?>
-                            <?php endif; ?>
-                            <div class="fpt-image-slide<?php echo $image_grayscale ? ' fpt-grayscale' : ''; ?>">
-                                <?php if (!empty($msg['image_link'])) : ?>
-                                    <a href="<?php echo esc_url($msg['image_link']); ?>" target="_blank" rel="noopener noreferrer">
-                                        <img src="<?php echo esc_url($msg['image_url']); ?>" alt="">
-                                    </a>
-                                <?php else : ?>
-                                    <img src="<?php echo esc_url($msg['image_url']); ?>" alt="">
-                                <?php endif; ?>
-                            </div>
-                        <?php else : ?>
-                            <?php if (empty($msg['text_title']) && empty($msg['text_link_label']) && empty($msg['text_icon'])) : ?>
-                                <?php continue; ?>
-                            <?php endif; ?>
-                            <div>
-                                <?php if (!empty($msg['enable_icon']) && !empty($msg['text_icon'])) : ?>
-                                    <div style="color: <?php echo esc_attr($icon_color); ?>;"><?php echo wp_kses($msg['text_icon'], $this->get_icon_allowed_tags()); ?></div>
-                                <?php endif; ?>
+                    <div class="announcement-marquee-inner">
+                        <?php $this->render_marquee_items($messages, $slide_type, $image_grayscale, $icon_color, $text_color, $link_color, $link_hover_color); ?>
+                    </div>
+                    <div class="announcement-marquee-inner" aria-hidden="true">
+                        <?php $this->render_marquee_items($messages, $slide_type, $image_grayscale, $icon_color, $text_color, $link_color, $link_hover_color); ?>
+                    </div>
 
-                                <div class="fpt-item-text" style="color: <?php echo esc_attr($text_color); ?>; --link-color:<?php echo esc_attr($link_color); ?>; --link-hover-color:<?php echo esc_attr($link_hover_color); ?>;">
-                                    <?php if (!empty($msg['text_title'])) : ?>
-                                        <span><?php echo esc_html($msg['text_title']); ?></span>
-                                    <?php endif; ?>
-
-                                    <?php if (!empty($msg['text_link_label'])) : ?>
-                                        <?php if (!empty($msg['text_link'])) : ?>
-                                            <a href="<?php echo esc_url($msg['text_link']); ?>"><?php echo esc_html($msg['text_link_label']); ?></a>
-                                        <?php else : ?>
-                                            <span><?php echo esc_html($msg['text_link_label']); ?></span>
-                                        <?php endif; ?>
-                                    <?php endif; ?>
-                                </div>
-                            </div>
-                        <?php endif; ?>
-                    <?php endforeach; ?>
                 </div>
-
             </div>
         </div>
 
@@ -918,91 +896,62 @@ class FivePints_Ticker {
                     document.querySelector('body').classList.add('ticker-top');
                 <?php endif; ?>
             }
-
-            const marquees = document.querySelectorAll(".announcement-marquee");
-
-            marquees.forEach(function(element) {
-
-				// SPEED: Duration of one complete marquee cycle in seconds
-				const speedSetting = parseInt(element.dataset.speed, 10);
-
-				const speedMap = {
-					1: 130, // Slow
-					2: 110, // Moderate
-					3: 80,  // Fast
-					4: 40   // Fastest
-				};
-
-				const duration = speedMap[speedSetting] || 110;
-
-				// DIRECTION: left or right
-				const direction = element.dataset.direction || "left";
-
-				let tick = 0;
-
-				// DUPLICATE CONTENT
-				element.innerHTML += element.innerHTML;
-				element.innerHTML += element.innerHTML;
-
-				const innerTags = element.querySelectorAll(".announcement-marquee-inner");
-
-				innerTags.forEach((inner, index) => {
-					inner.style.left = inner.offsetWidth * index + "px";
-				});
-
-				let paused = false;
-
-				element.addEventListener("mouseenter", () => paused = true);
-				element.addEventListener("mouseleave", () => paused = false);
-
-				let lastTime = performance.now();
-
-				const animateTicker = function(currentTime) {
-
-					// Calculate time since the previous frame
-					const deltaTime = currentTime - lastTime;
-					lastTime = currentTime;
-
-					if (!paused) {
-
-						// Use the actual marquee width
-						const width = innerTags[0].offsetWidth;
-
-						// Pixels to move during this frame.
-						// duration = seconds for one complete cycle.
-						const pixelsPerSecond = width / duration;
-						const movement = pixelsPerSecond * (deltaTime / 1000);
-
-						// LEFT → tick increases
-						// RIGHT → tick decreases
-						tick += direction === "right"
-							? -movement
-							: movement;
-
-						innerTags.forEach((inner, index) => {
-
-							const innerWidth = inner.offsetWidth;
-
-							// Keep ticker looping smoothly
-							const normalizedMarqueeX =
-								((tick % innerWidth) + innerWidth) % innerWidth;
-
-							const pos =
-								innerWidth * (index - 1) + normalizedMarqueeX;
-
-							inner.style.left = pos + "px";
-						});
-					}
-
-					requestAnimationFrame(animateTicker);
-				};
-
-				requestAnimationFrame(animateTicker);
-			});
-
         });
         </script>
         <?php
+    }
+
+    /**
+     * Renders one copy of the item list for the marquee track. Called
+     * twice by render_ticker() (the second copy is aria-hidden) so the
+     * CSS track can loop seamlessly via a -50% transform regardless of
+     * how many items there are or how wide they render.
+     */
+    private function render_marquee_items($messages, $slide_type, $image_grayscale, $icon_color, $text_color, $link_color, $link_hover_color)
+    {
+        foreach ($messages as $msg) {
+            if ($slide_type === 'image') {
+                if (empty($msg['image_url'])) {
+                    continue;
+                }
+                ?>
+                <div class="fpt-image-slide<?php echo $image_grayscale ? ' fpt-grayscale' : ''; ?>">
+                    <?php if (!empty($msg['image_link'])) : ?>
+                        <a href="<?php echo esc_url($msg['image_link']); ?>" target="_blank" rel="noopener noreferrer">
+                            <img src="<?php echo esc_url($msg['image_url']); ?>" alt="">
+                        </a>
+                    <?php else : ?>
+                        <img src="<?php echo esc_url($msg['image_url']); ?>" alt="">
+                    <?php endif; ?>
+                </div>
+                <?php
+            } else {
+                if (empty($msg['text_title']) && empty($msg['text_link_label']) && empty($msg['text_icon'])) {
+                    continue;
+                }
+                ?>
+                <div>
+                    <?php if (!empty($msg['enable_icon']) && !empty($msg['text_icon'])) : ?>
+                        <div style="color: <?php echo esc_attr($icon_color); ?>;"><?php echo wp_kses($msg['text_icon'], $this->get_icon_allowed_tags()); ?></div>
+                    <?php endif; ?>
+
+                    <div class="fpt-item-text" style="color: <?php echo esc_attr($text_color); ?>; --link-color:<?php echo esc_attr($link_color); ?>; --link-hover-color:<?php echo esc_attr($link_hover_color); ?>;">
+                        <?php if (!empty($msg['text_title'])) : ?>
+                            <span><?php echo esc_html($msg['text_title']); ?></span>
+                        <?php endif; ?>
+
+                        <?php if (!empty($msg['text_link_label'])) : ?>
+                            <?php if (!empty($msg['text_link'])) : ?>
+                                <a href="<?php echo esc_url($msg['text_link']); ?>"><?php echo esc_html($msg['text_link_label']); ?></a>
+                            <?php else : ?>
+                                <span><?php echo esc_html($msg['text_link_label']); ?></span>
+                            <?php endif; ?>
+                        <?php endif; ?>
+                    </div>
+                </div>
+                <?php
+            }
+        }
     }
 }
 

@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: 5Pints Ticker
- * Description: Announcement / Maintenance ticker. Self-contained settings UI — no ACF/SCF required.
- * Version: 4.0.7
+ * Description: Announcement / Maintenance ticker.
+ * Version: 4.1.8
  * Author: 5pints
  * Author URI: https://fivepints.com
  */
@@ -26,6 +26,20 @@ class FivePints_Ticker {
 
         add_action('wp_enqueue_scripts', [$this, 'enqueue_frontend']);
         add_action('wp_footer', [$this, 'render_ticker']);
+    }
+
+    /**
+     * Uses each asset's own modification time as its version string, so
+     * browsers and any caching plugins/CDN automatically fetch a fresh copy
+     * whenever the file changes — no more manually bumping a hardcoded
+     * version number (and forgetting to, which silently serves stale CSS/JS).
+     */
+    private function asset_version($relative_path)
+    {
+        $path = plugin_dir_path(__FILE__) . $relative_path;
+        $mtime = file_exists($path) ? filemtime($path) : false;
+
+        return $mtime ? (string) $mtime : '4.0.0';
     }
 
     /**
@@ -64,6 +78,8 @@ class FivePints_Ticker {
             'ticker_height'            => 36,
             'ticker_font_size'         => 14,
             'custom_font_url'          => '',
+			'slide_type'			   => 'text',
+			'image_grayscale_hover'	   => 'Off',
             'items'                    => [],
         ];
     }
@@ -101,6 +117,14 @@ class FivePints_Ticker {
 
         if (!isset($item['enable_icon'])) {
             $item['enable_icon'] = 0;
+        }
+
+        if (!isset($item['image_url'])) {
+            $item['image_url'] = '';
+        }
+
+        if (!isset($item['image_link'])) {
+            $item['image_link'] = '';
         }
 
         return $item;
@@ -200,6 +224,14 @@ class FivePints_Ticker {
             ? esc_url_raw(trim($input['custom_font_url']))
             : '';
 
+        $output['slide_type'] = (isset($input['slide_type']) && $input['slide_type'] === 'image')
+            ? 'image'
+            : 'text';
+
+        $output['image_grayscale_hover'] = (isset($input['image_grayscale_hover']) && $input['image_grayscale_hover'] === 'On')
+            ? 'On'
+            : 'Off';
+
         $items = [];
 
         if (!empty($input['items']) && is_array($input['items'])) {
@@ -213,9 +245,11 @@ class FivePints_Ticker {
                 $text_title      = sanitize_text_field($item['text_title'] ?? '');
                 $text_link_label = sanitize_text_field($item['text_link_label'] ?? '');
                 $text_link       = !empty($item['text_link']) ? esc_url_raw(trim($item['text_link'])) : '';
+                $image_url       = !empty($item['image_url']) ? esc_url_raw(trim($item['image_url'])) : '';
+                $image_link      = !empty($item['image_link']) ? esc_url_raw(trim($item['image_link'])) : '';
 
                 // Skip completely empty rows.
-                if ($text_icon === '' && $text_title === '' && $text_link_label === '') {
+                if ($text_icon === '' && $text_title === '' && $text_link_label === '' && $image_url === '') {
                     continue;
                 }
 
@@ -225,6 +259,8 @@ class FivePints_Ticker {
                     'text_title'      => $text_title,
                     'text_link_label' => $text_link_label,
                     'text_link'       => $text_link,
+                    'image_url'       => $image_url,
+                    'image_link'      => $image_link,
                 ];
             }
         }
@@ -303,14 +339,14 @@ class FivePints_Ticker {
             '5pints-ticker-admin',
             plugin_dir_url(__FILE__) . 'assets/admin.css',
             [],
-            '4.0.0'
+            $this->asset_version('assets/admin.css')
         );
 
         wp_enqueue_script(
             '5pints-ticker-admin',
             plugin_dir_url(__FILE__) . 'assets/admin.js',
             ['jquery', 'wp-color-picker'],
-            '4.0.0',
+            $this->asset_version('assets/admin.js'),
             true
         );
 
@@ -400,12 +436,12 @@ class FivePints_Ticker {
             <form method="post" action="options.php" class="fpt-form">
                 <?php settings_fields(self::SETTINGS_GROUP); ?>
 
-                <div class="fpt-card">
-                    <div class="fpt-card-header">
+                <details class="fpt-card" open>
+                    <summary class="fpt-card-header">
                         <span class="dashicons dashicons-visibility"></span>
                         <h2>Display</h2>
-                        <span class="fpt-card-chevron dashicons dashicons-arrow-down" aria-hidden="true"></span>
-                    </div>
+                        <span class="dashicons dashicons-arrow-down-alt2 fpt-card-chevron"></span>
+                    </summary>
                     <div class="fpt-card-body">
 
                         <div class="fpt-field">
@@ -444,18 +480,33 @@ class FivePints_Ticker {
                         </div>
 
                     </div>
-                </div>
+                </details>
 
-                <div class="fpt-card">
-                    <div class="fpt-card-header">
+                <details class="fpt-card" open>
+                    <summary class="fpt-card-header">
                         <span class="dashicons dashicons-list-view"></span>
-                        <h2>Items</h2>
-                        <span class="fpt-card-header-count" id="fpt-items-count"><?php echo count($settings['items']); ?></span>
-                        <span class="fpt-card-chevron dashicons dashicons-arrow-down" aria-hidden="true"></span>
-                    </div>
+                        <h2>Items <span class="fpt-card-header-count" id="fpt-items-count"><?php echo count($settings['items']); ?></span></h2>
+                        <span class="dashicons dashicons-arrow-down-alt2 fpt-card-chevron"></span>
+                    </summary>
                     <div class="fpt-card-body">
 
-                        <div id="fpt-items-repeater">
+                        <div class="fpt-field">
+                            <label class="fpt-field-label">Slide Content</label>
+                            <div class="fpt-field-control">
+                                <?php $this->render_segmented($option, 'slide_type', ['text' => 'Text & Icon', 'image' => 'Images'], $settings['slide_type'], 'fpt-slide-type'); ?>
+                                <p class="fpt-description">Choose whether each slide shows text/icon content or an image.</p>
+                            </div>
+                        </div>
+
+                        <div class="fpt-field fpt-image-grayscale-row" <?php echo $settings['slide_type'] === 'image' ? '' : 'style="display:none;"'; ?>>
+                            <label class="fpt-field-label">Grayscale Until Hover</label>
+                            <div class="fpt-field-control">
+                                <?php $this->render_segmented($option, 'image_grayscale_hover', ['On' => 'On', 'Off' => 'Off'], $settings['image_grayscale_hover']); ?>
+                                <p class="fpt-description">Images display in grayscale and reveal full color on hover — like a logo carousel.</p>
+                            </div>
+                        </div>
+
+                        <div id="fpt-items-repeater" data-slide-type="<?php echo esc_attr($settings['slide_type']); ?>">
                             <?php if (!empty($settings['items'])) : ?>
                                 <?php foreach ($settings['items'] as $index => $item) : ?>
                                     <?php $this->render_item_row($option, $index, $item); ?>
@@ -469,14 +520,14 @@ class FivePints_Ticker {
                         </button>
 
                     </div>
-                </div>
+                </details>
 
-                <div class="fpt-card">
-                    <div class="fpt-card-header">
+                <details class="fpt-card" open>
+                    <summary class="fpt-card-header">
                         <span class="dashicons dashicons-leftright"></span>
                         <h2>Marquee</h2>
-                        <span class="fpt-card-chevron dashicons dashicons-arrow-down" aria-hidden="true"></span>
-                    </div>
+                        <span class="dashicons dashicons-arrow-down-alt2 fpt-card-chevron"></span>
+                    </summary>
                     <div class="fpt-card-body">
 
                         <div class="fpt-field">
@@ -561,14 +612,14 @@ class FivePints_Ticker {
                         </div>
 
                     </div>
-                </div>
+                </details>
 
-                <div class="fpt-card">
-                    <div class="fpt-card-header">
+                <details class="fpt-card" open>
+                    <summary class="fpt-card-header">
                         <span class="dashicons dashicons-hidden"></span>
                         <h2>Toggle Button</h2>
-                        <span class="fpt-card-chevron dashicons dashicons-arrow-down" aria-hidden="true"></span>
-                    </div>
+                        <span class="dashicons dashicons-arrow-down-alt2 fpt-card-chevron"></span>
+                    </summary>
                     <div class="fpt-card-body">
 
                         <div class="fpt-field">
@@ -588,7 +639,7 @@ class FivePints_Ticker {
                         </div>
 
                     </div>
-                </div>
+                </details>
 
                 <div class="fpt-submit-bar">
                     <?php submit_button('Save Changes', 'primary', 'submit', false); ?>
@@ -598,7 +649,7 @@ class FivePints_Ticker {
         </div>
 
         <script type="text/template" id="fpt-row-template">
-            <?php $this->render_item_row($option, '__INDEX__', ['enable_icon' => 0, 'text_icon' => '', 'text_title' => '', 'text_link_label' => '', 'text_link' => '']); ?>
+            <?php $this->render_item_row($option, '__INDEX__', ['enable_icon' => 0, 'text_icon' => '', 'text_title' => '', 'text_link_label' => '', 'text_link' => '', 'image_url' => '', 'image_link' => '']); ?>
         </script>
         <?php
     }
@@ -620,7 +671,7 @@ class FivePints_Ticker {
 
             <div class="fpt-item-row-body">
 
-                <div class="fpt-field">
+                <div class="fpt-field fpt-mode-text">
                     <label class="fpt-field-label">Display Icon</label>
                     <div class="fpt-field-control">
                         <label class="fpt-checkbox">
@@ -630,7 +681,7 @@ class FivePints_Ticker {
                     </div>
                 </div>
 
-                <div class="fpt-field">
+                <div class="fpt-field fpt-mode-text">
                     <label class="fpt-field-label">Icon HTML</label>
                     <div class="fpt-field-control">
                         <input type="text" class="fpt-text-input" placeholder='&lt;i class="fa-solid fa-bullhorn"&gt;&lt;/i&gt;' name="<?php echo esc_attr($option); ?>[items][<?php echo esc_attr($index); ?>][text_icon]" value="<?php echo esc_attr($item['text_icon'] ?? ''); ?>">
@@ -638,14 +689,14 @@ class FivePints_Ticker {
                     </div>
                 </div>
 
-                <div class="fpt-field">
+                <div class="fpt-field fpt-mode-text">
                     <label class="fpt-field-label">Text Title</label>
                     <div class="fpt-field-control">
                         <input type="text" class="fpt-text-input fpt-text-input-wide" name="<?php echo esc_attr($option); ?>[items][<?php echo esc_attr($index); ?>][text_title]" value="<?php echo esc_attr($item['text_title'] ?? ''); ?>">
                     </div>
                 </div>
 
-                <div class="fpt-field">
+                <div class="fpt-field fpt-mode-text">
                     <label class="fpt-field-label">Link Text</label>
                     <div class="fpt-field-control">
                         <input type="text" class="fpt-text-input fpt-text-input-wide" placeholder="e.g. Learn More" name="<?php echo esc_attr($option); ?>[items][<?php echo esc_attr($index); ?>][text_link_label]" value="<?php echo esc_attr($item['text_link_label'] ?? ''); ?>">
@@ -653,11 +704,45 @@ class FivePints_Ticker {
                     </div>
                 </div>
 
-                <div class="fpt-field">
+                <div class="fpt-field fpt-mode-text">
                     <label class="fpt-field-label">Text Link (Optional)</label>
                     <div class="fpt-field-control">
                         <input type="text" class="fpt-text-input fpt-text-input-wide" placeholder="https://example.com OR /example" name="<?php echo esc_attr($option); ?>[items][<?php echo esc_attr($index); ?>][text_link]" value="<?php echo esc_attr($item['text_link'] ?? ''); ?>">
                         <p class="fpt-description">If set, the Link Text above becomes a clickable link.</p>
+                    </div>
+                </div>
+				
+				<div class="fpt-field fpt-mode-image">
+                    <label class="fpt-field-label">Image</label>
+                    <div class="fpt-field-control">
+                        <div class="fpt-image-upload">
+                            <input
+                                type="hidden"
+                                class="fpt-image-url-input"
+                                name="<?php echo esc_attr($option); ?>[items][<?php echo esc_attr($index); ?>][image_url]"
+                                value="<?php echo esc_attr($item['image_url'] ?? ''); ?>"
+                            >
+                            <span class="fpt-image-preview" <?php echo !empty($item['image_url']) ? '' : 'style="display:none;"'; ?>>
+                                <?php if (!empty($item['image_url'])) : ?>
+                                    <img src="<?php echo esc_url($item['image_url']); ?>" alt="">
+                                <?php endif; ?>
+                            </span>
+                            <button type="button" class="fpt-upload-image-button">
+                                <span class="dashicons dashicons-format-image"></span>
+                                <?php echo !empty($item['image_url']) ? 'Change Image' : 'Upload Image'; ?>
+                            </button>
+                            <button type="button" class="fpt-remove-image-button" <?php echo !empty($item['image_url']) ? '' : 'style="display:none;"'; ?>>
+                                <span class="dashicons dashicons-no-alt"></span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="fpt-field fpt-mode-image">
+                    <label class="fpt-field-label">Image Link (Optional)</label>
+                    <div class="fpt-field-control">
+                        <input type="text" class="fpt-text-input fpt-text-input-wide" placeholder="https://example.com OR /example" name="<?php echo esc_attr($option); ?>[items][<?php echo esc_attr($index); ?>][image_link]" value="<?php echo esc_attr($item['image_link'] ?? ''); ?>">
+                        <p class="fpt-description">If set, clicking the image opens this link in a new tab.</p>
                     </div>
                 </div>
 
@@ -675,7 +760,7 @@ class FivePints_Ticker {
             '5pints-ticker',
             plugin_dir_url(__FILE__) . '5pints-ticker.css',
             [],
-            '4.0.0'
+            $this->asset_version('5pints-ticker.css')
         );
 
         wp_enqueue_style(
@@ -743,17 +828,19 @@ class FivePints_Ticker {
             }
         }
 
-        $messages         = $settings['items'];
-        $marquee_speed    = $settings['marquee_speed'];
-        $direction        = $settings['ticker_direction'];
-        $bg_color         = $settings['marquee_bg_color'] ?: '#000000';
-        $icon_color       = $settings['marquee_icon_color'];
-        $text_color       = $settings['marquee_text_color'] ?: '#ffffff';
-        $link_color       = $settings['marquee_link_color'];
-        $link_hover_color = $settings['marquee_link_hover_color'];
-        $ticker_position  = $settings['ticker_position'];
-        $show_toggle       = $settings['show_ticker_toggle'] !== 'Off';
-        $toggle_icon_color = $settings['ticker_toggle_icon_color'] ?: $icon_color;
+		$messages         	= $settings['items'];
+		$marquee_speed		= $settings['marquee_speed'];
+		$direction        	= $settings['ticker_direction'];
+		$bg_color         	= $settings['marquee_bg_color'] ?: '#000000';
+		$icon_color       	= $settings['marquee_icon_color'];
+		$text_color       	= $settings['marquee_text_color'] ?: '#ffffff';
+		$link_color       	= $settings['marquee_link_color'];
+		$link_hover_color 	= $settings['marquee_link_hover_color'];
+		$ticker_position  	= $settings['ticker_position'];
+        $show_toggle       	= $settings['show_ticker_toggle'] !== 'Off';
+        $toggle_icon_color 	= $settings['ticker_toggle_icon_color'] ?: $icon_color;
+        $slide_type        	= $settings['slide_type'] === 'image' ? 'image' : 'text';
+        $image_grayscale   	= $settings['image_grayscale_hover'] === 'On';
         ?>
 
         <?php if ($show_toggle) : ?>
@@ -766,25 +853,43 @@ class FivePints_Ticker {
 
                 <div class="announcement-marquee-inner">
                     <?php foreach ($messages as $msg) : ?>
-                        <div>
-                            <?php if (!empty($msg['enable_icon']) && !empty($msg['text_icon'])) : ?>
-                                <div style="color: <?php echo esc_attr($icon_color); ?>;"><?php echo wp_kses($msg['text_icon'], $this->get_icon_allowed_tags()); ?></div>
+                        <?php if ($slide_type === 'image') : ?>
+                            <?php if (empty($msg['image_url'])) : ?>
+                                <?php continue; ?>
                             <?php endif; ?>
-
-                            <div class="fpt-item-text" style="color: <?php echo esc_attr($text_color); ?>; --link-color:<?php echo esc_attr($link_color); ?>; --link-hover-color:<?php echo esc_attr($link_hover_color); ?>;">
-                                <?php if (!empty($msg['text_title'])) : ?>
-                                    <span><?php echo esc_html($msg['text_title']); ?></span>
-                                <?php endif; ?>
-
-                                <?php if (!empty($msg['text_link_label'])) : ?>
-                                    <?php if (!empty($msg['text_link'])) : ?>
-                                        <a href="<?php echo esc_url($msg['text_link']); ?>"><?php echo esc_html($msg['text_link_label']); ?></a>
-                                    <?php else : ?>
-                                        <span><?php echo esc_html($msg['text_link_label']); ?></span>
-                                    <?php endif; ?>
+                            <div class="fpt-image-slide<?php echo $image_grayscale ? ' fpt-grayscale' : ''; ?>">
+                                <?php if (!empty($msg['image_link'])) : ?>
+                                    <a href="<?php echo esc_url($msg['image_link']); ?>" target="_blank" rel="noopener noreferrer">
+                                        <img src="<?php echo esc_url($msg['image_url']); ?>" alt="">
+                                    </a>
+                                <?php else : ?>
+                                    <img src="<?php echo esc_url($msg['image_url']); ?>" alt="">
                                 <?php endif; ?>
                             </div>
-                        </div>
+                        <?php else : ?>
+                            <?php if (empty($msg['text_title']) && empty($msg['text_link_label']) && empty($msg['text_icon'])) : ?>
+                                <?php continue; ?>
+                            <?php endif; ?>
+                            <div>
+                                <?php if (!empty($msg['enable_icon']) && !empty($msg['text_icon'])) : ?>
+                                    <div style="color: <?php echo esc_attr($icon_color); ?>;"><?php echo wp_kses($msg['text_icon'], $this->get_icon_allowed_tags()); ?></div>
+                                <?php endif; ?>
+
+                                <div class="fpt-item-text" style="color: <?php echo esc_attr($text_color); ?>; --link-color:<?php echo esc_attr($link_color); ?>; --link-hover-color:<?php echo esc_attr($link_hover_color); ?>;">
+                                    <?php if (!empty($msg['text_title'])) : ?>
+                                        <span><?php echo esc_html($msg['text_title']); ?></span>
+                                    <?php endif; ?>
+
+                                    <?php if (!empty($msg['text_link_label'])) : ?>
+                                        <?php if (!empty($msg['text_link'])) : ?>
+                                            <a href="<?php echo esc_url($msg['text_link']); ?>"><?php echo esc_html($msg['text_link_label']); ?></a>
+                                        <?php else : ?>
+                                            <span><?php echo esc_html($msg['text_link_label']); ?></span>
+                                        <?php endif; ?>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                        <?php endif; ?>
                     <?php endforeach; ?>
                 </div>
 
@@ -818,61 +923,82 @@ class FivePints_Ticker {
 
             marquees.forEach(function(element) {
 
-                // SPEED: Convert 1/2/3 → slow/moderate/fast
-                let speedSetting = parseInt(element.dataset.speed);
-                let speedMap = {
-                    1: 0.3,  // slow
-                    2: 0.7,  // moderate
-                    3: 1.2   // fast
-                };
-                let speed = speedMap[speedSetting] || 0.5;
+				// SPEED: Duration of one complete marquee cycle in seconds
+				const speedSetting = parseInt(element.dataset.speed, 10);
 
-                // DIRECTION: left or right
-                let direction = element.dataset.direction || "left";
-                // left = tick increases, right = tick decreases
+				const speedMap = {
+					1: 130, // Slow
+					2: 110, // Moderate
+					3: 80,  // Fast
+					4: 40   // Fastest
+				};
 
-                let tick = 1;
+				const duration = speedMap[speedSetting] || 110;
 
-                // DUPLICATE CONTENT
-                element.innerHTML += element.innerHTML;
-                element.innerHTML += element.innerHTML;
+				// DIRECTION: left or right
+				const direction = element.dataset.direction || "left";
 
-                const innerTags = element.querySelectorAll(".announcement-marquee-inner");
+				let tick = 0;
 
-                innerTags.forEach((inner, index) => {
-                    inner.style.left = inner.offsetWidth * index + "px";
-                });
+				// DUPLICATE CONTENT
+				element.innerHTML += element.innerHTML;
+				element.innerHTML += element.innerHTML;
 
-                let paused = false;
+				const innerTags = element.querySelectorAll(".announcement-marquee-inner");
 
-                element.addEventListener("mouseenter", () => paused = true);
-                element.addEventListener("mouseleave", () => paused = false);
+				innerTags.forEach((inner, index) => {
+					inner.style.left = inner.offsetWidth * index + "px";
+				});
 
-                const animateTicker = function() {
-                    if (!paused) {
+				let paused = false;
 
-                        // LEFT → tick increases
-                        // RIGHT → tick decreases
-                        tick += (direction === "right" ? -speed : speed);
+				element.addEventListener("mouseenter", () => paused = true);
+				element.addEventListener("mouseleave", () => paused = false);
 
-                        innerTags.forEach((inner, index) => {
-                            let width = inner.offsetWidth;
+				let lastTime = performance.now();
 
-                            // Keep ticker looping smoothly
-                            let normalizedMarqueeX = ((tick % width) + width) % width;
+				const animateTicker = function(currentTime) {
 
-                            // Adjust positions based on direction
-                            let pos = width * (index - 1) + normalizedMarqueeX;
+					// Calculate time since the previous frame
+					const deltaTime = currentTime - lastTime;
+					lastTime = currentTime;
 
-                            inner.style.left = pos + "px";
-                        });
-                    }
+					if (!paused) {
 
-                    requestAnimationFrame(animateTicker);
-                };
+						// Use the actual marquee width
+						const width = innerTags[0].offsetWidth;
 
-                animateTicker();
-            });
+						// Pixels to move during this frame.
+						// duration = seconds for one complete cycle.
+						const pixelsPerSecond = width / duration;
+						const movement = pixelsPerSecond * (deltaTime / 1000);
+
+						// LEFT → tick increases
+						// RIGHT → tick decreases
+						tick += direction === "right"
+							? -movement
+							: movement;
+
+						innerTags.forEach((inner, index) => {
+
+							const innerWidth = inner.offsetWidth;
+
+							// Keep ticker looping smoothly
+							const normalizedMarqueeX =
+								((tick % innerWidth) + innerWidth) % innerWidth;
+
+							const pos =
+								innerWidth * (index - 1) + normalizedMarqueeX;
+
+							inner.style.left = pos + "px";
+						});
+					}
+
+					requestAnimationFrame(animateTicker);
+				};
+
+				requestAnimationFrame(animateTicker);
+			});
 
         });
         </script>

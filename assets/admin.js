@@ -149,6 +149,18 @@ jQuery(document).ready(function ($) {
 			toggleCard($(this));
 		}
 	});
+	
+	/* ---------------------------------------------------------------
+	 * Toggle between Text & Icon / Images slide content
+	 * ------------------------------------------------------------- */
+
+	function toggleSlideType() {
+		var mode = $('input.fpt-slide-type:checked').val();
+		$('#fpt-items-repeater').attr('data-slide-type', mode);
+		$('.fpt-image-grayscale-row').toggle(mode === 'image');
+	}
+	$(document).on('change', 'input.fpt-slide-type', toggleSlideType);
+	toggleSlideType();
 
 	/* ---------------------------------------------------------------
 	 * Items repeater
@@ -215,6 +227,48 @@ jQuery(document).ready(function ($) {
 		$('#fpt-font-filename').text('No font selected');
 		$(this).hide();
 		$('#fpt-upload-font').html('<span class="dashicons dashicons-upload"></span> Upload Font');
+	});
+
+	/* ---------------------------------------------------------------
+	 * Per-item image uploader
+	 * ------------------------------------------------------------- */
+
+	$(document).on('click', '.fpt-upload-image-button', function (e) {
+		e.preventDefault();
+
+		var $button = $(this);
+		var $row = $button.closest('.fpt-item-row');
+		var $hidden = $row.find('.fpt-image-url-input');
+		var $preview = $row.find('.fpt-image-preview');
+		var $removeButton = $row.find('.fpt-remove-image-button');
+
+		var frame = wp.media({
+			title: 'Select Image',
+			button: { text: 'Use this image' },
+			multiple: false,
+			library: { type: 'image' }
+		});
+
+		frame.on('select', function () {
+			var attachment = frame.state().get('selection').first().toJSON();
+			var url = attachment.url;
+
+			$hidden.val(url);
+			$preview.html('<img src="' + url + '" alt="">').show();
+			$removeButton.show();
+			$button.html('<span class="dashicons dashicons-format-image"></span> Change Image');
+		});
+
+		frame.open();
+	});
+
+	$(document).on('click', '.fpt-remove-image-button', function () {
+		var $row = $(this).closest('.fpt-item-row');
+
+		$row.find('.fpt-image-url-input').val('');
+		$row.find('.fpt-image-preview').hide().empty();
+		$(this).hide();
+		$row.find('.fpt-upload-image-button').html('<span class="dashicons dashicons-format-image"></span> Upload Image');
 	});
 
 });

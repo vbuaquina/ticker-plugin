@@ -118,3 +118,20 @@ body.ticker-top #ticker-toggle i:before {
 	align-items: center;
 	gap: 6px;
 }
+.announcement-marquee-inner .fpt-image-slide {
+	padding: 0 40px;
+	display: flex;
+	align-items: center;
+}
+.fpt-image-slide img {
+	height: var(--fpt-ticker-height, 36px);
+	width: auto;
+	display: block;
+}
+.fpt-image-slide.fpt-grayscale img {
+	filter: grayscale(100%);
+	transition: filter 0.25s ease;
+}
+.fpt-image-slide.fpt-grayscale:hover img {
+	filter: grayscale(0%);
+}

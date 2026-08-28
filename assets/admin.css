@@ -77,6 +77,23 @@
 }
 
 /* ---------------------------------------------------------------
+ * Settings saved notice (WordPress's own settings_errors() output)
+ * ------------------------------------------------------------- */
+
+.fivepints-ticker-settings .notice {
+	border-radius: var(--fpt-radius-sm);
+	border-left-width: 4px;
+	box-shadow: var(--fpt-shadow);
+	margin: 0 0 20px;
+	padding: 10px 16px;
+}
+
+.fivepints-ticker-settings .notice p {
+	margin: 0;
+	font-size: 13px;
+}
+
+/* ---------------------------------------------------------------
  * Cards
  * ------------------------------------------------------------- */
 

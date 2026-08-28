@@ -18,7 +18,7 @@ A lightweight and customizable WordPress announcement ticker plugin built for di
 - 🌓 Grayscale-until-hover effect for image slides (logo carousel style)
 - 📏 Adjustable ticker bar height and font size
 - 🔤 Upload a custom font (.woff2, .woff, .ttf, .otf)
-- ⚡ Adjustable marquee speed
+- ⚡ Adjustable marquee speed (4 levels, up to Fastest)
 - ↔️ Right-to-left or left-to-right scrolling
 - 🎨 Customizable background, icon, text, link, and hover colors
 - 🌫 Adjustable color opacity controls
@@ -26,7 +26,7 @@ A lightweight and customizable WordPress announcement ticker plugin built for di
 - 🔽 Optional collapsible toggle button
 - 🎨 Customizable toggle button icon color
 - 🗂 Collapsible (accordion) admin settings cards
-- ⚙️ Easy-to-use WordPress admin interface
+- ⚙️ Easy-to-use WordPress admin interface, no ACF/SCF dependency
 
 ## Requirements
 
@@ -101,6 +101,17 @@ git push
 ```
 
 ## Changelog
+
+### v4.1.10
+
+- Image slides now scale to 60% of the ticker bar height instead of 100%, so they no longer touch the top/bottom edges of the ticker. The proportion scales automatically with the Height setting, so images stay well-proportioned at any bar height.
+- Added sizing guidance under the per-item Image upload field (recommended ~300×120px, 2.5:1 ratio, transparent PNG/SVG) to help avoid blurry upscaled logos.
+
+### v4.1.9
+
+- Fixed image slides rendering far larger than the ticker bar and bleeding into surrounding page content on sites whose theme resets `img { height: auto }`. Image sizing rules now use `!important` to guarantee the plugin stays in control of ticker image dimensions.
+- Replaced the JavaScript `requestAnimationFrame` marquee animation with a pure CSS `@keyframes` animation. The item list now renders twice in the markup and the track scrolls via `transform: translateX(-50%)`, which loops seamlessly regardless of item count or content width, with no JS measuring or per-frame positioning required. Pausing on hover is now done with `animation-play-state: paused` instead of JS event listeners.
+- Added a 4th Speed level ("Fastest"). Speed now maps directly to the CSS animation duration in seconds: 1=130s (Slow), 2=110s (Moderate), 3=80s (Fast), 4=40s (Fastest).
 
 ### v4.1.8
 

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: 5Pints Ticker
  * Description: Announcement / Maintenance ticker.
- * Version: 4.1.10
+ * Version: 4.2.1
  * Author: 5pints
  * Author URI: https://fivepints.com
  */
@@ -432,6 +432,8 @@ class FivePints_Ticker {
                     <p class="fpt-page-subtitle">Configure the announcement ticker shown across your site.</p>
                 </div>
             </div>
+
+            <?php settings_errors(self::SETTINGS_GROUP); ?>
 
             <form method="post" action="options.php" class="fpt-form">
                 <?php settings_fields(self::SETTINGS_GROUP); ?>

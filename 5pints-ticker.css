@@ -159,14 +159,16 @@ body.ticker-top #ticker-toggle i:before {
 	max-width: none !important;
 	max-height: none !important;
 	display: block;
+	opacity: 0.6;
+	transition: all 0.25s ease;
+}
+.fpt-image-slide:hover img {
+	opacity: 1;
+	transform: scale(1.05);
 }
 .fpt-image-slide.fpt-grayscale img {
 	filter: grayscale(100%);
-	transition: all 0.25s ease;
-	opacity: 0.6;
 }
 .fpt-image-slide.fpt-grayscale:hover img {
 	filter: grayscale(0%);
-	opacity: 1;
-    transform: scale(1.05);
 }

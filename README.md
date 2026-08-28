@@ -26,7 +26,7 @@ A lightweight and customizable WordPress announcement ticker plugin built for di
 - 🔽 Optional collapsible toggle button
 - 🎨 Customizable toggle button icon color
 - 🗂 Collapsible (accordion) admin settings cards
-- ⚙️ Easy-to-use WordPress admin interface, no ACF/SCF dependency
+- ⚙️ Easy-to-use WordPress admin interface
 
 ## Requirements
 
@@ -101,6 +101,10 @@ git push
 ```
 
 ## Changelog
+
+### v4.2.1
+
+- Fixed the settings page not showing a "Settings saved" confirmation after clicking Save Changes. The Settings API requires an explicit `settings_errors()` call to display it; it was never being called, so saves worked but gave no visible feedback.
 
 ### v4.1.10
 
